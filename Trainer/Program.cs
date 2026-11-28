@@ -23,6 +23,7 @@ const int Seed = 1;
 // The app's default spam threshold (SpamDetector.DefaultThreshold). The gate is about what users see at that setting:
 // a real message hidden as spam costs far more than an ad that reaches the inbox.
 const float AppThreshold = 0.85f;
+const float HamWeight = 2.5f;
 const double MinMacroAccuracy = 0.90;
 const double MaxRealHiddenRate = 0.04;
 
@@ -34,7 +35,12 @@ var raw = JsonSerializer.Deserialize<List<DatasetItem>>(File.ReadAllText(dataPat
 // The app scores normalized text, so the model is trained on exactly what TextNormalizer produces, even for rows
 // added before the normalizer reached its current form. A text labelled both ways teaches nothing and is dropped.
 var rows = raw
-    .Select(item => new Row { Text = TextNormalizer.Normalize(item.Text), Label = item.Label == 1 ? SpamLabel : HamLabel })
+    .Select(item => new Row
+    {
+        Text = TextNormalizer.Normalize(item.Text),
+        Label = item.Label == 1 ? SpamLabel : HamLabel,
+        Weight = item.Label == 1 ? 1.0f : HamWeight
+    })
     .Where(row => row.Text.Length > 0)
     .GroupBy(row => row.Text)
     .Where(group => group.Select(row => row.Label).Distinct().Count() == 1)
@@ -126,6 +132,7 @@ static IEstimator<ITransformer> BuildPipeline(MLContext ml) =>
         .Append(ml.MulticlassClassification.Trainers.LbfgsMaximumEntropy(
             labelColumnName: nameof(Row.Label),
             featureColumnName: "Features",
+            exampleWeightColumnName: nameof(Row.Weight),
             l1Regularization: 0,
             l2Regularization: 0.03f))
         .Append(ml.Transforms.Conversion.MapKeyToValue("PredictedLabel"));
@@ -159,6 +166,7 @@ sealed class Row
 {
     public string Text { get; set; } = "";
     public string Label { get; set; } = "";
+    public float Weight { get; set; } = 1.0f;
 }
 
 sealed class Prediction
