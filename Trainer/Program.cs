@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.ML;
 using Microsoft.ML.Data;
+using Microsoft.ML.Transforms.Text;
 using Normalizer;
 
 // Trainer <data.json> <version> <output directory>
@@ -125,17 +126,35 @@ return 0;
 
 // A linear model over the text features. Tree ensembles scored most messages at exactly 0 or 1, so the app's
 // threshold setting barely changed anything; this one gives graded scores and hid half as many real messages at
-// the same threshold in cross-validation. L2 0.03 was the best of the values tried.
-static IEstimator<ITransformer> BuildPipeline(MLContext ml) =>
-    ml.Transforms.Text.FeaturizeText("Features", nameof(Row.Text))
+// the same threshold in cross-validation. Word 1-3 + char 1-4 TfIdf with L2 0.05 gave the best balance.
+static IEstimator<ITransformer> BuildPipeline(MLContext ml)
+{
+    var textOptions = new TextFeaturizingEstimator.Options
+    {
+        WordFeatureExtractor = new WordBagEstimator.Options
+        {
+            NgramLength = 3,
+            UseAllLengths = true,
+            Weighting = NgramExtractingEstimator.WeightingCriteria.TfIdf
+        },
+        CharFeatureExtractor = new WordBagEstimator.Options
+        {
+            NgramLength = 4,
+            UseAllLengths = true,
+            Weighting = NgramExtractingEstimator.WeightingCriteria.TfIdf
+        }
+    };
+
+    return ml.Transforms.Text.FeaturizeText("Features", textOptions, nameof(Row.Text))
         .Append(ml.Transforms.Conversion.MapValueToKey(nameof(Row.Label)))
         .Append(ml.MulticlassClassification.Trainers.LbfgsMaximumEntropy(
             labelColumnName: nameof(Row.Label),
             featureColumnName: "Features",
             exampleWeightColumnName: nameof(Row.Weight),
             l1Regularization: 0,
-            l2Regularization: 0.03f))
+            l2Regularization: 0.05f))
         .Append(ml.Transforms.Conversion.MapKeyToValue("PredictedLabel"));
+}
 
 // The scored label column is a key: its value is the 1-based index of the label among the key values.
 static IEnumerable<(float Score, bool IsSpam)> SpamScores(MLContext ml, IDataView scored)
