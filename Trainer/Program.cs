@@ -212,7 +212,9 @@ static void Report(string name, CvResult cv)
         Console.WriteLine($"  at {threshold:F2}: real hidden {cv.RealHiddenRate(threshold):P2}, spam caught {cv.SpamCaughtRate(threshold):P2}");
 }
 
-// Every term is kept, as FeaturizeText does: dropping the ones seen in a single message cost accuracy.
+// Every term is kept, as FeaturizeText does: dropping the ones seen in a single message cost accuracy. The exception
+// is a char n-gram that splits an emoji: its lone surrogate cannot be written as UTF-8, so spam.lin would store it as
+// U+FFFD, merging distinct terms into one key the app never builds. Left out, training matches the file.
 static Dictionary<string, (int Index, float Idf)> BuildVocabulary(List<Row> train)
 {
     var documentFrequency = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -221,6 +223,7 @@ static Dictionary<string, (int Index, float Idf)> BuildVocabulary(List<Row> trai
             documentFrequency[key] = documentFrequency.GetValueOrDefault(key) + 1;
     var index = 0;
     return documentFrequency
+        .Where(pair => System.Text.Unicode.Utf8.FromUtf16(pair.Key, new byte[pair.Key.Length * 3], out _, out _, replaceInvalidSequences: false) == System.Buffers.OperationStatus.Done)
         .OrderBy(pair => pair.Key, StringComparer.Ordinal)
         .ToDictionary(pair => pair.Key, pair => (index++, (float)Math.Log(train.Count / (double)pair.Value)), StringComparer.Ordinal);
 }
