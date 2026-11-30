@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.ML;
 using Microsoft.ML.Data;
+using Microsoft.ML.Trainers;
 using Microsoft.ML.Transforms.Text;
 using Normalizer;
 
@@ -16,6 +17,9 @@ if (args.Length != 3 || !int.TryParse(args[1], NumberStyles.None, CultureInfo.In
 }
 
 const string ModelFile = "spam.mlnet";
+const string LinearFile = "spam.lin";
+const string LinearManifestFile = "manifest-linear.json";
+const int LinearMagic = 0x314D4C47; // "GLM1"
 const string SpamLabel = "spam";
 const string HamLabel = "ham";
 const int Folds = 5;
@@ -55,39 +59,41 @@ var ml = new MLContext(Seed);
 var data = ml.Data.LoadFromEnumerable(rows);
 
 // Cross-validation rather than one holdout: on a few thousand rows a single 10% split moves by more than a point
-// from one seed to the next, which hides the changes worth measuring.
-var folds = ml.MulticlassClassification.CrossValidate(data, BuildPipeline(ml), Folds, seed: Seed);
-var macro = folds.Select(f => f.Metrics.MacroAccuracy).ToList();
-var macroMean = macro.Average();
-var macroSd = Math.Sqrt(macro.Sum(m => (m - macroMean) * (m - macroMean)) / (macro.Count - 1));
-
-int realHidden = 0, realTotal = 0, spamCaught = 0, spamTotal = 0;
-foreach (var fold in folds)
+// from one seed to the next, which hides the changes worth measuring. Both models see the same folds, so their
+// numbers compare directly; the linear model's vocabulary and IDF come from each fold's training part only.
+var shuffleRandom = new Random(Seed);
+var shuffled = rows.OrderBy(_ => shuffleRandom.Next()).ToList();
+var mlnetCv = new CvResult();
+var linearCv = new CvResult();
+for (var fold = 0; fold < Folds; fold++)
 {
-    foreach (var (score, isSpam) in SpamScores(ml, fold.ScoredHoldOutSet))
-    {
-        if (isSpam)
-        {
-            spamTotal++;
-            if (score >= AppThreshold) spamCaught++;
-        }
-        else
-        {
-            realTotal++;
-            if (score >= AppThreshold) realHidden++;
-        }
-    }
+    var train = shuffled.Where((_, i) => i % Folds != fold).ToList();
+    var test = shuffled.Where((_, i) => i % Folds == fold).ToList();
+
+    var mlnetScored = BuildPipeline(ml).Fit(ml.Data.LoadFromEnumerable(train)).Transform(ml.Data.LoadFromEnumerable(test));
+    mlnetCv.Add(ml.MulticlassClassification.Evaluate(mlnetScored, nameof(Row.Label)).MacroAccuracy, SpamScores(ml, mlnetScored));
+
+    var vocabulary = BuildVocabulary(train);
+    var linearScored = FitLinear(ml, train, vocabulary).Transform(ToFeatureView(ml, test, vocabulary));
+    linearCv.Add(ml.MulticlassClassification.Evaluate(linearScored, nameof(FeatureRow.Label)).MacroAccuracy, SpamScores(ml, linearScored));
 }
-var realHiddenRate = realHidden / (double)realTotal;
-var spamCaughtRate = spamCaught / (double)spamTotal;
 
-Console.WriteLine($"{Folds}-fold macro accuracy {macroMean:F4} (SD {macroSd:F4}; folds {string.Join(" ", macro.Select(m => m.ToString("F4", CultureInfo.InvariantCulture)))})");
-Console.WriteLine($"At threshold {AppThreshold}: real messages hidden {realHidden} of {realTotal} ({realHiddenRate:P2}), spam caught {spamCaught} of {spamTotal} ({spamCaughtRate:P2})");
+Report("ML.NET", mlnetCv);
+Report("Linear", linearCv);
+var mlnetHidden = mlnetCv.RealHiddenRate(AppThreshold);
+Console.WriteLine($"Hiding {mlnetHidden:P2} of real messages (ML.NET at {AppThreshold}): spam caught ML.NET {mlnetCv.SpamCaughtAtRealHidden(mlnetHidden):P2}, linear {linearCv.SpamCaughtAtRealHidden(mlnetHidden):P2}. AUC ML.NET {mlnetCv.Auc():F4}, linear {linearCv.Auc():F4}");
+var macroMean = mlnetCv.MacroMean;
+var macroSd = mlnetCv.MacroSd;
+var realHiddenRate = mlnetCv.RealHiddenRate(AppThreshold);
+var spamCaughtRate = mlnetCv.SpamCaughtRate(AppThreshold);
 
-if (macroMean < MinMacroAccuracy || realHiddenRate > MaxRealHiddenRate)
+foreach (var (name, cv) in new[] { ("ML.NET", mlnetCv), ("Linear", linearCv) })
 {
-    Console.Error.WriteLine($"Not publishing: needs macro accuracy >= {MinMacroAccuracy:P0} and at most {MaxRealHiddenRate:P0} of real messages hidden at {AppThreshold}.");
-    return 1;
+    if (cv.MacroMean < MinMacroAccuracy || cv.RealHiddenRate(AppThreshold) > MaxRealHiddenRate)
+    {
+        Console.Error.WriteLine($"Not publishing: the {name} model needs macro accuracy >= {MinMacroAccuracy:P0} and at most {MaxRealHiddenRate:P0} of real messages hidden at {AppThreshold}.");
+        return 1;
+    }
 }
 
 // The released model learns from every row; the folds above only measured how well this pipeline generalizes.
@@ -97,6 +103,12 @@ Directory.CreateDirectory(outputDirectory);
 var modelPath = Path.Combine(outputDirectory, ModelFile);
 ml.Model.Save(model, data.Schema, modelPath);
 VerifyLoads(modelPath);
+
+var fullVocabulary = BuildVocabulary(rows);
+var fullLinear = FitLinear(ml, rows, fullVocabulary);
+var linearPath = Path.Combine(outputDirectory, LinearFile);
+WriteLinear(fullLinear, fullVocabulary, linearPath, ml, rows);
+Console.WriteLine($"{ModelFile} {new FileInfo(modelPath).Length:N0} bytes, {LinearFile} {new FileInfo(linearPath).Length:N0} bytes ({fullVocabulary.Count:N0} terms)");
 
 var manifest = new JsonObject
 {
@@ -121,6 +133,20 @@ var manifest = new JsonObject
     }
 };
 File.WriteAllText(Path.Combine(outputDirectory, "manifest.json"), manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+
+// Apps without ML.NET read this one. Same version and fields; the model, its metrics and the scores the app's test
+// must reproduce are the linear model's.
+var linearManifest = JsonNode.Parse(manifest.ToJsonString())!.AsObject();
+linearManifest["model"] = LinearFile;
+linearManifest["features"] = SpamFeatures.Version;
+linearManifest["size"] = new FileInfo(linearPath).Length;
+linearManifest["sha256"] = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(linearPath)));
+linearManifest["metrics"]!["macroAccuracy"] = Math.Round(linearCv.MacroMean, 4);
+linearManifest["metrics"]!["macroAccuracySd"] = Math.Round(linearCv.MacroSd, 4);
+linearManifest["metrics"]!["realHiddenRate"] = Math.Round(linearCv.RealHiddenRate(AppThreshold), 4);
+linearManifest["metrics"]!["spamCaughtRate"] = Math.Round(linearCv.SpamCaughtRate(AppThreshold), 4);
+linearManifest["check"] = CheckScores(ml, fullLinear, fullVocabulary, rows);
+File.WriteAllText(Path.Combine(outputDirectory, LinearManifestFile), linearManifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 Console.WriteLine($"Model v{version} written to {outputDirectory}");
 return 0;
 
@@ -179,7 +205,170 @@ static void VerifyLoads(string modelPath)
         throw new InvalidDataException($"The saved model's labels ({string.Join(", ", names)}) do not include '{SpamLabel}'.");
 }
 
+static void Report(string name, CvResult cv)
+{
+    Console.WriteLine($"{name}: {Folds}-fold macro accuracy {cv.MacroMean:F4} (SD {cv.MacroSd:F4})");
+    foreach (var threshold in new[] { 0.5f, 0.7f, AppThreshold, 0.95f })
+        Console.WriteLine($"  at {threshold:F2}: real hidden {cv.RealHiddenRate(threshold):P2}, spam caught {cv.SpamCaughtRate(threshold):P2}");
+}
+
+// Every term is kept, as FeaturizeText does: dropping the ones seen in a single message cost accuracy.
+static Dictionary<string, (int Index, float Idf)> BuildVocabulary(List<Row> train)
+{
+    var documentFrequency = new Dictionary<string, int>(StringComparer.Ordinal);
+    foreach (var row in train)
+        foreach (var key in SpamFeatures.Count(row.Text).Keys)
+            documentFrequency[key] = documentFrequency.GetValueOrDefault(key) + 1;
+    var index = 0;
+    return documentFrequency
+        .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+        .ToDictionary(pair => pair.Key, pair => (index++, (float)Math.Log(train.Count / (double)pair.Value)), StringComparer.Ordinal);
+}
+
+// TF-IDF, with the word and the char n-grams each L2-normalized on their own, as ML.NET's FeaturizeText does: one
+// norm over both lets the far more numerous char n-grams drown the words. The app scores exactly this.
+static VBuffer<float> Featurize(string text, Dictionary<string, (int Index, float Idf)> vocabulary)
+{
+    var entries = new List<(int Index, float Value, bool Word)>();
+    foreach (var (key, count) in SpamFeatures.Count(text))
+        if (vocabulary.TryGetValue(key, out var term))
+            entries.Add((term.Index, count * term.Idf, key[0] == 'w'));
+    var wordNorm = Math.Sqrt(entries.Where(e => e.Word).Sum(e => (double)e.Value * e.Value));
+    var charNorm = Math.Sqrt(entries.Where(e => !e.Word).Sum(e => (double)e.Value * e.Value));
+    entries.Sort((a, b) => a.Index.CompareTo(b.Index));
+    return new VBuffer<float>(vocabulary.Count, entries.Count,
+        entries.Select(e => e.Value == 0 ? 0f : (float)(e.Value / (e.Word ? wordNorm : charNorm))).ToArray(),
+        entries.Select(e => e.Index).ToArray());
+}
+
+static IDataView ToFeatureView(MLContext ml, List<Row> rows, Dictionary<string, (int Index, float Idf)> vocabulary)
+{
+    var schema = SchemaDefinition.Create(typeof(FeatureRow));
+    schema[nameof(FeatureRow.Features)].ColumnType = new VectorDataViewType(NumberDataViewType.Single, vocabulary.Count);
+    return ml.Data.LoadFromEnumerable(
+        rows.Select(row => new FeatureRow { Features = Featurize(row.Text, vocabulary), Label = row.Label, Weight = row.Weight }).ToList(),
+        schema);
+}
+
+// The same trainer and regularization as BuildPipeline, over SpamFeatures instead of FeaturizeText.
+static TransformerChain<MulticlassPredictionTransformer<MaximumEntropyModelParameters>> FitLinear(
+    MLContext ml, List<Row> rows, Dictionary<string, (int Index, float Idf)> vocabulary) =>
+    ml.Transforms.Conversion.MapValueToKey(nameof(FeatureRow.Label))
+        .Append(ml.MulticlassClassification.Trainers.LbfgsMaximumEntropy(
+            labelColumnName: nameof(FeatureRow.Label),
+            featureColumnName: nameof(FeatureRow.Features),
+            exampleWeightColumnName: nameof(FeatureRow.Weight),
+            l1Regularization: 0,
+            l2Regularization: 0.05f))
+        .Fit(ToFeatureView(ml, rows, vocabulary));
+
+// Two classes: softmax(spam) = sigmoid(score_spam - score_ham), so one weight per term and one bias suffice.
+static void WriteLinear(
+    TransformerChain<MulticlassPredictionTransformer<MaximumEntropyModelParameters>> model,
+    Dictionary<string, (int Index, float Idf)> vocabulary, string path, MLContext ml, List<Row> rows)
+{
+    // Key values are in first-seen order, so the classes are looked up, not assumed.
+    var labels = default(VBuffer<ReadOnlyMemory<char>>);
+    model.GetOutputSchema(ToFeatureView(ml, rows.Take(1).ToList(), vocabulary).Schema)[nameof(FeatureRow.Label)].GetKeyValues(ref labels);
+    var names = labels.DenseValues().Select(v => v.ToString()).ToList();
+    var (spam, ham) = (names.IndexOf(SpamLabel), names.IndexOf(HamLabel));
+
+    var weights = default(VBuffer<float>[]);
+    model.LastTransformer.Model.GetWeights(ref weights, out _);
+    var biases = model.LastTransformer.Model.GetBiases().ToArray();
+    var spamWeights = weights![spam].DenseValues().ToArray();
+    var hamWeights = weights[ham].DenseValues().ToArray();
+
+    using var file = File.Create(path);
+    using var gzip = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionLevel.SmallestSize);
+    using var writer = new BinaryWriter(gzip, System.Text.Encoding.UTF8);
+    writer.Write(LinearMagic);
+    writer.Write(SpamFeatures.Version);
+    writer.Write(biases[spam] - biases[ham]);
+    writer.Write(vocabulary.Count);
+    foreach (var (key, term) in vocabulary.OrderBy(pair => pair.Value.Index))
+    {
+        writer.Write(key);
+        writer.Write(term.Idf);
+        writer.Write(spamWeights[term.Index] - hamWeights[term.Index]);
+    }
+}
+
+// The app's test scores these texts with spam.lin and must match ML.NET closely: it pins the export (signs, order, IDF).
+static JsonArray CheckScores(MLContext ml, ITransformer model, Dictionary<string, (int Index, float Idf)> vocabulary, List<Row> rows)
+{
+    var sample = rows.Where((_, i) => i % Math.Max(1, rows.Count / 20) == 0).Take(20).ToList();
+    var scored = SpamScores(ml, model.Transform(ToFeatureView(ml, sample, vocabulary))).ToList();
+    var check = new JsonArray();
+    for (var i = 0; i < sample.Count; i++)
+        check.Add(new JsonObject { ["text"] = sample[i].Text, ["score"] = scored[i].Score });
+    return check;
+}
+
 sealed record DatasetItem(string Text, int Label);
+
+sealed class FeatureRow
+{
+    public VBuffer<float> Features { get; set; }
+    public string Label { get; set; } = "";
+    public float Weight { get; set; } = 1.0f;
+}
+
+sealed class CvResult
+{
+    private readonly List<double> _macro = [];
+    private readonly List<(float Score, bool IsSpam)> _scores = [];
+
+    public double MacroMean => _macro.Average();
+    public double MacroSd => Math.Sqrt(_macro.Sum(m => (m - MacroMean) * (m - MacroMean)) / (_macro.Count - 1));
+
+    public void Add(double macroAccuracy, IEnumerable<(float Score, bool IsSpam)> scores)
+    {
+        _macro.Add(macroAccuracy);
+        _scores.AddRange(scores);
+    }
+
+    public double RealHiddenRate(float threshold) =>
+        _scores.Count(s => !s.IsSpam && s.Score >= threshold) / (double)_scores.Count(s => !s.IsSpam);
+
+    public double SpamCaughtRate(float threshold) =>
+        _scores.Count(s => s.IsSpam && s.Score >= threshold) / (double)_scores.Count(s => s.IsSpam);
+
+    // Two models' scores spread differently, so one fixed threshold can favour either; this compares them at the
+    // same share of real messages hidden.
+    public double SpamCaughtAtRealHidden(double rate)
+    {
+        var real = _scores.Where(s => !s.IsSpam).Select(s => s.Score).OrderDescending().ToList();
+        var allowed = (int)Math.Floor(rate * real.Count);
+        var threshold = allowed < real.Count ? real[allowed] : float.MinValue;
+        return _scores.Count(s => s.IsSpam && s.Score > threshold) / (double)_scores.Count(s => s.IsSpam);
+    }
+
+    // The chance a random spam scores above a random real message (ties count half); threshold-free.
+    public double Auc()
+    {
+        var real = _scores.Where(s => !s.IsSpam).Select(s => s.Score).Order().ToArray();
+        double wins = 0;
+        foreach (var spam in _scores.Where(s => s.IsSpam))
+        {
+            var below = LowerBound(real, spam.Score);
+            var notAbove = LowerBound(real, MathF.BitIncrement(spam.Score));
+            wins += below + (notAbove - below) / 2.0;
+        }
+        return wins / ((double)real.Length * _scores.Count(s => s.IsSpam));
+    }
+
+    private static int LowerBound(float[] sorted, float value)
+    {
+        int low = 0, high = sorted.Length;
+        while (low < high)
+        {
+            var mid = (low + high) / 2;
+            if (sorted[mid] < value) low = mid + 1; else high = mid;
+        }
+        return low;
+    }
+}
 
 sealed class Row
 {
