@@ -14,6 +14,7 @@
 
     <ItemGroup>
         <None Include="..\Normalizer\vectors.json" Link="vectors.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\Normalizer\feature-vectors.json" Link="feature-vectors.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>
