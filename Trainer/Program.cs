@@ -19,6 +19,7 @@ if (args.Length != 3 || !int.TryParse(args[1], NumberStyles.None, CultureInfo.In
 const string ModelFile = "spam.mlnet";
 const string LinearFile = "spam.lin";
 const string LinearManifestFile = "manifest-linear.json";
+const string ProbesFile = "probes.json";
 const int LinearMagic = 0x314D4C47; // "GLM1"
 const string SpamLabel = "spam";
 const string HamLabel = "ham";
@@ -106,6 +107,26 @@ VerifyLoads(modelPath);
 
 var fullVocabulary = BuildVocabulary(rows);
 var fullLinear = FitLinear(ml, rows, fullVocabulary);
+
+// Raw messages kept out of data.json, such as a short note sharing a card number that an earlier model hid. The app
+// scores the linear model, so that is the one held to them: no real message hidden at the app's threshold, and the
+// spam still scored as spam rather than everything with a number let through.
+var probes = (JsonSerializer.Deserialize<List<DatasetItem>>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, ProbesFile))) ?? [])
+    .Select(item => new Row { Text = TextNormalizer.Normalize(item.Text), Label = item.Label == 1 ? SpamLabel : HamLabel })
+    .ToList();
+var probeScores = SpamScores(ml, fullLinear.Transform(ToFeatureView(ml, probes, fullVocabulary))).ToList();
+var failedProbes = 0;
+for (var i = 0; i < probes.Count; i++)
+{
+    var passed = probeScores[i].IsSpam ? probeScores[i].Score >= 0.5f : probeScores[i].Score < AppThreshold;
+    failedProbes += passed ? 0 : 1;
+    Console.WriteLine($"  probe {(passed ? "ok  " : "FAIL")} {probeScores[i].Score:F3} {probes[i].Label} {probes[i].Text}");
+}
+if (failedProbes > 0)
+{
+    Console.Error.WriteLine($"Not publishing: {failedProbes} of {probes.Count} probes in {ProbesFile} scored on the wrong side (real messages must stay below {AppThreshold}, spam at or above 0.5).");
+    return 1;
+}
 var linearPath = Path.Combine(outputDirectory, LinearFile);
 WriteLinear(fullLinear, fullVocabulary, linearPath, ml, rows);
 Console.WriteLine($"{ModelFile} {new FileInfo(modelPath).Length:N0} bytes, {LinearFile} {new FileInfo(linearPath).Length:N0} bytes ({fullVocabulary.Count:N0} terms)");

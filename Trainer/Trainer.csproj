@@ -14,4 +14,8 @@
     <ItemGroup>
         <ProjectReference Include="..\Normalizer\Normalizer.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <None Include="probes.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
 </Project>
