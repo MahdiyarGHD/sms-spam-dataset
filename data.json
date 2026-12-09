@@ -30446,5 +30446,365 @@
   {
     "Text": "[NAME] عزیز، خوشحالیم که در دوره کارآفرینی تکنفره فرانیک ثبت نام کردید. این دوره در روز یکشنبه [RANDOM_NUMBER] خرداد شروع میشود. برای اطلاع از زمان برگزاری دوره، سرفصل های دوره و سایر اطلاع رسانی ها در گروه بله این دوره عضو شوید. گروه بله دوره: [LINK_REMOVED] کانال بله فرانیک: [LINK_REMOVED]",
     "Label": 0
+  },
+  {
+    "Text": "شماره کارت [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "[MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "کارت [MASKED_NUMBER][RANDOM_NUMBER] به نام مریم احمدی",
+    "Label": 0
+  },
+  {
+    "Text": "اینم شماره کارتم [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره کارتم: [MASKED_NUMBER][RANDOM_NUMBER] بنام رضا",
+    "Label": 0
+  },
+  {
+    "Text": "بریز به این کارت [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "سلام عزیزم پولو بریز به این کارت [MASKED_NUMBER][RANDOM_NUMBER] ممنون",
+    "Label": 0
+  },
+  {
+    "Text": "[MASKED_NUMBER][RANDOM_NUMBER] به نام علی کریمی",
+    "Label": 0
+  },
+  {
+    "Text": "این کارت مامانه [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره کارت خواهرم [MASKED_NUMBER][RANDOM_NUMBER] به اسم زهرا",
+    "Label": 0
+  },
+  {
+    "Text": "کارت به کارت کن به [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "بی زحمت [RANDOM_NUMBER] تومن بزن به این کارت [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "سلام آقای محمدی، شماره کارت جهت واریز اجاره: [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "مبلغ قسط این ماه رو به این کارت واریز کنید [MASKED_NUMBER][RANDOM_NUMBER] با تشکر",
+    "Label": 0
+  },
+  {
+    "Text": "حساب کنیم؟ کارتم اینه [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "سهم ناهار امروز [RANDOM_NUMBER] تومنه، کارت: [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "پول بلیطا رو بریز به [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "اینم کارت بابا برای پول شهریه [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره کارت جدیدم [MASKED_NUMBER][RANDOM_NUMBER] کارت قبلی رو باطل کردم",
+    "Label": 0
+  },
+  {
+    "Text": "ببخشید دیر شد، کارتم [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "همون کارت قبلی نیست، اینو بزن [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "داداش شماره کارتتو دادی اشتباه بود؟ من به [MASKED_NUMBER][RANDOM_NUMBER] زدم",
+    "Label": 0
+  },
+  {
+    "Text": "کارت سامانم [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "بانک ملت [MASKED_NUMBER][RANDOM_NUMBER] به نام حسین رضایی",
+    "Label": 0
+  },
+  {
+    "Text": "سلام خانم دکتر، هزینه ویزیت رو به کارت [MASKED_NUMBER][RANDOM_NUMBER] واریز کنید لطفا",
+    "Label": 0
+  },
+  {
+    "Text": "عزیزم واسه خرید عید پول لازم داری بگو، کارتت همون [MASKED_NUMBER][RANDOM_NUMBER] هست؟",
+    "Label": 0
+  },
+  {
+    "Text": "مرسی بابت امروز، پول تاکسی رو بزن به [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره کارت برای پول کادوی تولد سارا: [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "هر کی پول هدیه رو هنوز نداده بزنه به [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "اقساط طلا رو به این شماره کارت بریزید [MASKED_NUMBER][RANDOM_NUMBER] فاطمه",
+    "Label": 0
+  },
+  {
+    "Text": "پول برق و آب ساختمون این ماه نفری [RANDOM_NUMBER] تومنه به کارت مدیر ساختمان [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "سلام استاد، شهریه کلاس رو به این کارت واریز کنید؟ [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "همسایه عزیز شارژ ماهانه رو به [MASKED_NUMBER][RANDOM_NUMBER] بریزید ممنون",
+    "Label": 0
+  },
+  {
+    "Text": "کارت رو اشتباه فرستادم، درستش [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "اینو کپی کن [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "[MASKED_NUMBER][RANDOM_NUMBER] ملی",
+    "Label": 0
+  },
+  {
+    "Text": "[MASKED_NUMBER][RANDOM_NUMBER] پاسارگاد",
+    "Label": 0
+  },
+  {
+    "Text": "[MASKED_NUMBER][RANDOM_NUMBER] رسالت امیر حسینی",
+    "Label": 0
+  },
+  {
+    "Text": "شماره کارت [MASKED_NUMBER][RANDOM_NUMBER] سپه به نام نرگس",
+    "Label": 0
+  },
+  {
+    "Text": "سلام. واسه پول کتابا [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "پول سرویس بچه ها رو به [MASKED_NUMBER][RANDOM_NUMBER] بزنید لطفا",
+    "Label": 0
+  },
+  {
+    "Text": "برای خرید گوشی نصفشو بزن به کارتم [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "باشه عزیزم، کارتم [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "سلام وقت بخیر، مبلغ سفارش رو به کارت [MASKED_NUMBER][RANDOM_NUMBER] به نام سمیه رحیمی واریز کنید و رسید رو بفرستید",
+    "Label": 0
+  },
+  {
+    "Text": "شماره شبا [ENGLISH][MASKED_NUMBER][MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شبا: [ENGLISH][MASKED_NUMBER][MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره شبام [ENGLISH][MASKED_NUMBER][MASKED_NUMBER] به نام محمد جعفری",
+    "Label": 0
+  },
+  {
+    "Text": "اینم شبا برای پایا [ENGLISH][MASKED_NUMBER][MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "سلام، شماره شبای حسابم [ENGLISH][MASKED_NUMBER][MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "برای واریز حقوق شبا لازم بود: [ENGLISH][MASKED_NUMBER][MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شبای حساب شرکت [ENGLISH][MASKED_NUMBER][MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "[ENGLISH][MASKED_NUMBER][MASKED_NUMBER] بانک ملی به نام رضا نوری",
+    "Label": 0
+  },
+  {
+    "Text": "شماره شبا جهت استرداد ودیعه: [ENGLISH][MASKED_NUMBER][MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "کارت ندارم، شبا میدم [ENGLISH][MASKED_NUMBER][MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره حساب [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره حسابم [MASKED_NUMBER] بانک تجارت",
+    "Label": 0
+  },
+  {
+    "Text": "حساب سپرده: [RANDOM_NUMBER] به نام علیرضا",
+    "Label": 0
+  },
+  {
+    "Text": "برای چک، شماره حساب [RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "اینم شماره حساب بابا [RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره حساب و کارت: [MASKED_NUMBER] و [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شبا [ENGLISH][MASKED_NUMBER][MASKED_NUMBER] کارت [MASKED_NUMBER][RANDOM_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شمارمو داشته باش [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره جدیدم [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "این شماره منه [MASKED_NUMBER] سیو کن",
+    "Label": 0
+  },
+  {
+    "Text": "سلام، شماره خونه خاله [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره آقای تعمیرکار [MASKED_NUMBER] بهش زنگ بزن",
+    "Label": 0
+  },
+  {
+    "Text": "شماره دکتر رو بهت میدم [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "اگه کاری داشتی به این شماره زنگ بزن [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره مامان بزرگ [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "گوشیم خاموشه به این شماره پیام بده [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره واحد [RANDOM_NUMBER] رو داری؟ [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره رضا [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره لوله کش [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "سلام، شماره منشی مطب [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "این شماره رو بگیر [MASKED_NUMBER] کار داره باهات",
+    "Label": 0
+  },
+  {
+    "Text": "شماره تاکسی تلفنی محل [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره مدیر مدرسه [MASKED_NUMBER] گفت فردا تماس بگیرید",
+    "Label": 0
+  },
+  {
+    "Text": "به این شماره زنگ بزن ببین جواب میده [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره پیک اومد [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره صاحبخونه جدید [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "اینم شماره همکارم [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "[MASKED_NUMBER] مهندس کاظمی",
+    "Label": 0
+  },
+  {
+    "Text": "[MASKED_NUMBER] زهرا خانم",
+    "Label": 0
+  },
+  {
+    "Text": "[MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره دوستم که گفتم [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "سلام، این شماره منه [MASKED_NUMBER] دیگه اون یکی رو استفاده نمیکنم",
+    "Label": 0
+  },
+  {
+    "Text": "شماره ثابت دفتر [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "آدرس رو پیامک کن، شمارم [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "شماره بیمارستان [MASKED_NUMBER]",
+    "Label": 0
+  },
+  {
+    "Text": "اگه خواستی شماره راننده هم اینه [MASKED_NUMBER]",
+    "Label": 0
   }
 ]

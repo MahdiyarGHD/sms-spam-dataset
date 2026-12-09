@@ -7,5 +7,6 @@
 
 **Spam model for Gheychi**
    * `Trainer/` trains the spam model used by the Gheychi SMS app on `data.json`. Pushing a tag `model-v<N>` (e.g. `model-v3`) runs `.github/workflows/train.yml`, which trains model version N and publishes `spam.mlnet` and `manifest.json` as the latest release. The app offers that release as an update, and the app's own release build bundles it.
+   * `Trainer/probes.json` holds raw messages that are not in `data.json`, such as short personal messages sharing a card, sheba or phone number. The trainer refuses to publish a model that scores one of its real messages at or above the app's threshold, or one of its spam below 0.5.
    * `Normalizer/TextNormalizer.cs` is the normalization applied both to new dataset entries and, inside the app, to every message before it is scored. The app keeps an identical copy; `Normalizer/vectors.json` pins its output and is checked by the tests in both repositories. Any change to the normalizer must bump `TextNormalizer.Version` and regenerate the vectors in both places.
    * Releases in this repository should only be model releases, since the app reads the latest one.
